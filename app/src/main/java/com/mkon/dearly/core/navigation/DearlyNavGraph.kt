@@ -1,0 +1,234 @@
+package com.mkon.dearly.core.navigation
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.*
+import com.mkon.dearly.features.clients.ui.AddEditClientScreenRoot
+import com.mkon.dearly.features.clients.ui.ClientDetailScreenRoot
+import com.mkon.dearly.features.clients.ui.ClientListScreenRoot
+import com.mkon.dearly.features.dashboard.ui.DashboardScreenRoot
+import com.mkon.dearly.features.projects.ui.AddEditProjectScreenRoot
+import com.mkon.dearly.features.projects.ui.ProjectDetailScreenRoot
+import com.mkon.dearly.features.projects.ui.ProjectListScreenRoot
+import com.mkon.dearly.features.tasks.ui.TaskDetailScreenRoot
+import com.mkon.dearly.features.tasks.ui.TaskListScreenRoot
+import com.mkon.dearly.features.tasks.ui.addedit.AddEditTaskScreenRoot
+
+@Composable
+fun DearlyNavGraph(
+    navController: NavHostController = rememberNavController()
+) {
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentDestination = navBackStackEntry?.destination
+
+    // Improved route checks using type-safe hasRoute
+    val isDashboardSelected = currentDestination?.hierarchy?.any { it.hasRoute<DashboardRoute>() } == true
+    val isTasksSelected = currentDestination?.hierarchy?.any { it.hasRoute<TaskListRoute>() } == true
+    val isProjectsSelected = currentDestination?.hierarchy?.any { it.hasRoute<ProjectListRoute>() } == true
+    val isClientsSelected = currentDestination?.hierarchy?.any { it.hasRoute<ClientListRoute>() } == true
+
+    val showBottomBar = isDashboardSelected || isTasksSelected || isProjectsSelected || isClientsSelected
+
+    Scaffold(
+        bottomBar = {
+            if (showBottomBar) {
+                NavigationBar {
+                    NavigationBarItem(
+                        icon = { Icon(Icons.Default.Home, contentDescription = "Home") },
+                        label = { Text("Home") },
+                        selected = isDashboardSelected,
+                        onClick = {
+                            navController.navigate(DashboardRoute) {
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        }
+                    )
+                    NavigationBarItem(
+                        icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = "Tasks") },
+                        label = { Text("Tasks") },
+                        selected = isTasksSelected,
+                        onClick = {
+                            navController.navigate(TaskListRoute) {
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        }
+                    )
+                    NavigationBarItem(
+                        icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = "Projects") },
+                        label = { Text("Projects") },
+                        selected = isProjectsSelected,
+                        onClick = {
+                            navController.navigate(ProjectListRoute) {
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        }
+                    )
+                    NavigationBarItem(
+                        icon = { Icon(Icons.Default.Person, contentDescription = "Clients") },
+                        label = { Text("Clients") },
+                        selected = isClientsSelected,
+                        onClick = {
+                            navController.navigate(ClientListRoute) {
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        }
+                    )
+                }
+            }
+        }
+    ) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = DashboardRoute,
+            modifier = Modifier.padding(innerPadding)
+        ) {
+            composable<DashboardRoute> {
+                DashboardScreenRoot(
+                    onNavigateToProjectDetail = { projectId ->
+                        navController.navigate(ProjectDetailRoute(projectId))
+                    },
+                    onNavigateToAddProject = {
+                        navController.navigate(AddEditProjectRoute(projectId = null))
+                    },
+                    onNavigateToAddTask = {
+                        navController.navigate(AddEditTaskRoute(taskId = null))
+                    }
+                )
+            }
+
+            composable<TaskListRoute> {
+                TaskListScreenRoot(
+                    onNavigateToAddItem = {
+                        navController.navigate(AddEditTaskRoute(taskId = null))
+                    },
+                    onNavigateToTaskDetail = { taskId ->
+                        navController.navigate(TaskDetailRoute(taskId))
+                    },
+                    onNavigateToClients = {
+                        navController.navigate(ClientListRoute)
+                    },
+                    onNavigateToProjects = {
+                        navController.navigate(ProjectListRoute)
+                    }
+                )
+            }
+
+            composable<AddEditTaskRoute> {
+                AddEditTaskScreenRoot(
+                    onNavigateBack = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
+            composable<ClientListRoute> {
+                ClientListScreenRoot(
+                    onNavigateToAddClient = {
+                        navController.navigate(AddEditClientRoute(clientId = null))
+                    },
+                    onNavigateToClientDetail = { clientId ->
+                        navController.navigate(ClientDetailRoute(clientId))
+                    },
+                    onNavigateBack = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
+            composable<AddEditClientRoute> {
+                AddEditClientScreenRoot(
+                    onNavigateBack = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
+            composable<ProjectListRoute> {
+                ProjectListScreenRoot(
+                    onNavigateToAddProject = {
+                        navController.navigate(AddEditProjectRoute(projectId = null))
+                    },
+                    onNavigateToProjectDetail = { projectId ->
+                        navController.navigate(ProjectDetailRoute(projectId))
+                    },
+                    onNavigateBack = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
+            composable<AddEditProjectRoute> {
+                AddEditProjectScreenRoot(
+                    onNavigateBack = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
+            composable<TaskDetailRoute> {
+                TaskDetailScreenRoot(
+                    onNavigateToEditTask = { taskId ->
+                        navController.navigate(AddEditTaskRoute(taskId))
+                    },
+                    onNavigateBack = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
+            composable<ClientDetailRoute> {
+                ClientDetailScreenRoot(
+                    onNavigateToEditClient = { clientId ->
+                        navController.navigate(AddEditClientRoute(clientId))
+                    },
+                    onNavigateToAddProject = { clientId: Int ->
+                        navController.navigate(AddEditProjectRoute(clientId = clientId))
+                    },
+                    onNavigateBack = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
+            composable<ProjectDetailRoute> {
+                ProjectDetailScreenRoot(
+                    onNavigateToEditProject = { projectId ->
+                        navController.navigate(AddEditProjectRoute(projectId))
+                    },
+                    onNavigateToAddTask = { projectId: Int, clientId: Int? ->
+                        navController.navigate(AddEditTaskRoute(projectId = projectId, clientId = clientId))
+                    },
+                    onNavigateBack = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+        }
+    }
+}
