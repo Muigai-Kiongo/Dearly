@@ -6,31 +6,26 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.mkon.dearly.core.domain.model.Task
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import com.mkon.dearly.core.domain.model.TaskStatus
+import com.mkon.dearly.features.dashboard.ui.StatusChip
+import com.mkon.dearly.ui.theme.ElectricCyan
+import com.mkon.dearly.ui.theme.MkonNeonGreen
+import com.mkon.dearly.ui.theme.VibrantAmber
+import java.util.concurrent.TimeUnit
 
 @Composable
 fun TaskListScreenRoot(
@@ -38,6 +33,8 @@ fun TaskListScreenRoot(
     onNavigateToTaskDetail: (Int) -> Unit,
     onNavigateToClients: () -> Unit,
     onNavigateToProjects: () -> Unit,
+    onNavigateToInvoices: () -> Unit,
+    onNavigateToImport: () -> Unit,
     viewModel: TaskListViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -52,7 +49,9 @@ fun TaskListScreenRoot(
                 is TaskListEvent.OnTaskClick -> onNavigateToTaskDetail(event.taskId)
                 else -> viewModel.onEvent(event)
             }
-        }
+        },
+        onNavigateToInvoices = onNavigateToInvoices,
+        onNavigateToImport = onNavigateToImport
     )
 }
 
@@ -60,7 +59,9 @@ fun TaskListScreenRoot(
 @Composable
 fun TaskListScreen(
     state: TaskListState,
-    onEvent: (TaskListEvent) -> Unit
+    onEvent: (TaskListEvent) -> Unit,
+    onNavigateToInvoices: () -> Unit,
+    onNavigateToImport: () -> Unit
 ) {
     Scaffold(
         topBar = {
@@ -68,12 +69,27 @@ fun TaskListScreen(
                 CenterAlignedTopAppBar(
                     title = {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("Dearly", style = MaterialTheme.typography.headlineMedium)
+                            Text("Dearly", style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold))
                             Text(
                                 text = "${state.pendingCount} Pending • ${state.completedCount} Completed",
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = { onEvent(TaskListEvent.OnToggleBilledFilter) }) {
+                            Icon(
+                                imageVector = if (state.showBilled) Icons.Default.FilterListOff else Icons.Default.FilterList,
+                                contentDescription = "Toggle Billed Tasks",
+                                tint = if (state.showBilled) ElectricCyan else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        IconButton(onClick = onNavigateToInvoices) {
+                            Icon(Icons.Default.ReceiptLong, contentDescription = "Invoices", tint = ElectricCyan)
+                        }
+                        IconButton(onClick = onNavigateToImport) {
+                            Icon(Icons.Default.FileUpload, contentDescription = "Import", tint = VibrantAmber)
                         }
                     }
                 )
@@ -81,7 +97,7 @@ fun TaskListScreen(
                 OutlinedTextField(
                     value = state.searchQuery,
                     onValueChange = { onEvent(TaskListEvent.OnSearchQueryChange(it)) },
-                    placeholder = { Text("Search your tasks...") },
+                    placeholder = { Text("Search tasks...") },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     trailingIcon = {
                         if (state.searchQuery.isNotEmpty()) {
@@ -97,21 +113,25 @@ fun TaskListScreen(
                     colors = OutlinedTextFieldDefaults.colors(
                         unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
                         focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        unfocusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
-                        focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                        unfocusedBorderColor = Color.Transparent,
+                        focusedBorderColor = ElectricCyan.copy(alpha = 0.5f)
                     )
                 )
             }
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { onEvent(TaskListEvent.OnAddTaskClicked) }) {
+            FloatingActionButton(
+                onClick = { onEvent(TaskListEvent.OnAddTaskClicked) },
+                containerColor = ElectricCyan,
+                contentColor = Color.Black
+            ) {
                 Icon(Icons.Default.Add, contentDescription = "Add Task")
             }
         }
     ) { padding ->
         if (state.isLoading) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
+                CircularProgressIndicator(color = ElectricCyan)
             }
         } else {
             LazyColumn(
@@ -119,25 +139,24 @@ fun TaskListScreen(
                     .fillMaxSize()
                     .padding(padding),
                 contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(state.tasks, key = { it.task.id }) { taskWithClient ->
                     TaskItem(
                         taskWithClient = taskWithClient,
-                        onCheckedChange = { isChecked ->
-                            onEvent(TaskListEvent.OnTaskCheckedChange(taskWithClient.task.id, isChecked))
+                        onStatusChange = { status ->
+                            onEvent(TaskListEvent.OnTaskStatusChange(taskWithClient.task.id, status))
                         },
                         onSuspendedChange = { isSuspended ->
                             onEvent(TaskListEvent.OnTaskSuspendedChange(taskWithClient.task.id, isSuspended))
                         },
-                        onDeleteClick = {
-                            onEvent(TaskListEvent.OnDeleteTask(taskWithClient.task))
+                        onToggleTimer = {
+                            onEvent(TaskListEvent.OnToggleTimer(taskWithClient.task.id))
                         },
                         onClick = {
                             onEvent(TaskListEvent.OnTaskClick(taskWithClient.task.id))
                         }
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
                 }
             }
         }
@@ -148,9 +167,9 @@ fun TaskListScreen(
 @Composable
 fun TaskItem(
     taskWithClient: TaskWithClient,
-    onCheckedChange: (Boolean) -> Unit,
+    onStatusChange: (TaskStatus) -> Unit,
     onSuspendedChange: (Boolean) -> Unit,
-    onDeleteClick: () -> Unit,
+    onToggleTimer: () -> Unit,
     onClick: () -> Unit
 ) {
     val task = taskWithClient.task
@@ -158,12 +177,12 @@ fun TaskItem(
         confirmValueChange = {
             when (it) {
                 SwipeToDismissBoxValue.StartToEnd -> {
-                    onCheckedChange(!task.isCompleted)
-                    false // Don't dismiss, just update status
+                    onStatusChange(if (task.status == TaskStatus.DONE) TaskStatus.TODO else TaskStatus.DONE)
+                    false
                 }
                 SwipeToDismissBoxValue.EndToStart -> {
                     onSuspendedChange(!task.isSuspended)
-                    false // Toggle suspension instead of delete
+                    false
                 }
                 else -> false
             }
@@ -174,15 +193,15 @@ fun TaskItem(
         state = dismissState,
         backgroundContent = {
             val color = when (dismissState.targetValue) {
-                SwipeToDismissBoxValue.StartToEnd -> MaterialTheme.colorScheme.primary // Electric Cyan
-                SwipeToDismissBoxValue.EndToStart -> MaterialTheme.colorScheme.tertiary // Vibrant Amber
+                SwipeToDismissBoxValue.StartToEnd -> ElectricCyan
+                SwipeToDismissBoxValue.EndToStart -> VibrantAmber
                 else -> Color.Transparent
             }
             Box(
                 Modifier
                     .fillMaxSize()
                     .padding(vertical = 4.dp)
-                    .background(color, MaterialTheme.shapes.medium)
+                    .background(color, RoundedCornerShape(8.dp))
                     .padding(horizontal = 20.dp),
                 contentAlignment = if (dismissState.targetValue == SwipeToDismissBoxValue.StartToEnd)
                     Alignment.CenterStart else Alignment.CenterEnd
@@ -198,12 +217,19 @@ fun TaskItem(
         }
     ) {
         ElevatedCard(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (taskWithClient.isTimerActive) {
+                        Modifier.border(1.dp, ElectricCyan, RoundedCornerShape(8.dp))
+                    } else Modifier
+                ),
             onClick = onClick,
+            shape = RoundedCornerShape(8.dp),
             colors = CardDefaults.elevatedCardColors(
                 containerColor = when {
-                    task.isCompleted -> MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
-                    task.isSuspended -> MaterialTheme.colorScheme.tertiary.copy(alpha = 0.1f)
+                    task.status == TaskStatus.DONE -> MkonNeonGreen.copy(alpha = 0.1f)
+                    task.isSuspended -> VibrantAmber.copy(alpha = 0.1f)
                     else -> MaterialTheme.colorScheme.surface
                 }
             )
@@ -214,94 +240,113 @@ fun TaskItem(
                     .fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Tick Indicator instead of Checkbox
-                if (task.isCompleted) {
-                    Icon(
-                        imageVector = Icons.Default.CheckCircle,
-                        contentDescription = "Completed",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
-                    )
-                } else if (task.isSuspended) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = "Suspended",
-                        tint = MaterialTheme.colorScheme.tertiary,
-                        modifier = Modifier.size(24.dp)
-                    )
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .size(24.dp)
-                            .border(2.dp, MaterialTheme.colorScheme.outline, CircleShape)
-                    )
-                }
+                StatusChip(status = task.status, onClick = {
+                    val nextStatus = when (task.status) {
+                        TaskStatus.BACKLOG -> TaskStatus.TODO
+                        TaskStatus.TODO -> TaskStatus.IN_PROGRESS
+                        TaskStatus.IN_PROGRESS -> TaskStatus.REVIEW
+                        TaskStatus.REVIEW -> TaskStatus.DONE
+                        TaskStatus.DONE -> TaskStatus.TODO
+                    }
+                    onStatusChange(nextStatus)
+                })
 
                 Spacer(modifier = Modifier.width(12.dp))
 
-                Column(modifier = Modifier.weight(1f)) {
-                    if (taskWithClient.clientName != null) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                            shape = MaterialTheme.shapes.extraSmall,
-                            modifier = Modifier.padding(bottom = 4.dp)
-                        ) {
-                            Text(
-                                text = taskWithClient.clientName.uppercase(),
-                                style = MaterialTheme.typography.labelSmall,
-                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-                                color = MaterialTheme.colorScheme.onSecondaryContainer
-                            )
-                        }
-                    } else {
-                        Surface(
-                            color = MaterialTheme.colorScheme.tertiaryContainer,
-                            shape = MaterialTheme.shapes.extraSmall,
-                            modifier = Modifier.padding(bottom = 4.dp)
-                        ) {
-                            Text(
-                                text = "PERSONAL",
-                                style = MaterialTheme.typography.labelSmall,
-                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-                                color = MaterialTheme.colorScheme.onTertiaryContainer
-                            )
-                        }
-                    }
-                    Text(
-                        text = task.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        textDecoration = if (task.isCompleted) TextDecoration.LineThrough else null
-                    )
-                    if (!task.description.isNullOrBlank()) {
-                        Text(
-                            text = task.description,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                // Timer Toggler
+                Box(contentAlignment = Alignment.Center) {
+                    if (taskWithClient.isTimerActive) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(36.dp),
+                            color = ElectricCyan,
+                            strokeWidth = 2.dp
                         )
                     }
-                    if (task.deadline != null) {
-                        val dateStr = remember(task.deadline) {
-                            val sdf = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault())
-                            sdf.format(Date(task.deadline))
+                    IconButton(
+                        onClick = onToggleTimer,
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (taskWithClient.isTimerActive) Icons.Default.Stop else Icons.Default.PlayArrow,
+                            contentDescription = "Toggle Timer",
+                            tint = if (taskWithClient.isTimerActive) ElectricCyan else MaterialTheme.colorScheme.outline,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(16.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (taskWithClient.clientName != null) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                shape = RoundedCornerShape(4.dp),
+                                modifier = Modifier.padding(bottom = 4.dp)
+                            ) {
+                                Text(
+                                    text = taskWithClient.clientName.uppercase(),
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = FontFamily.Monospace,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                            }
                         }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(top = 4.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.DateRange,
-                                contentDescription = null,
-                                modifier = Modifier.size(14.dp),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = dateStr,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary
-                            )
+                        
+                        if (task.isBillable) {
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Surface(
+                                color = if (taskWithClient.isBilled) ElectricCyan.copy(alpha = 0.2f) else MkonNeonGreen.copy(alpha = 0.2f),
+                                shape = RoundedCornerShape(4.dp),
+                                modifier = Modifier.padding(bottom = 4.dp)
+                            ) {
+                                Text(
+                                    text = if (taskWithClient.isBilled) "✓ BILLED" else "$ BILLABLE",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = FontFamily.Monospace,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    color = if (taskWithClient.isBilled) ElectricCyan else MkonNeonGreen
+                                )
+                            }
                         }
                     }
+
+                    Text(
+                        text = task.title,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        textDecoration = if (task.status == TaskStatus.DONE) TextDecoration.LineThrough else null,
+                        color = if (task.status == TaskStatus.DONE) Color.Gray else Color.White
+                    )
+                    
+                    if (taskWithClient.totalDuration > 0L) {
+                        val hours = TimeUnit.MILLISECONDS.toHours(taskWithClient.totalDuration)
+                        val minutes = TimeUnit.MILLISECONDS.toMinutes(taskWithClient.totalDuration) % 60
+                        val seconds = TimeUnit.MILLISECONDS.toSeconds(taskWithClient.totalDuration) % 60
+                        val timeStr = String.format("%02d:%02d:%02d", hours, minutes, seconds)
+                        
+                        Text(
+                            text = timeStr,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontFamily = FontFamily.Monospace,
+                                color = if (taskWithClient.isTimerActive) ElectricCyan else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        )
+                    }
+                }
+                
+                if (task.status == TaskStatus.DONE) {
+                    Icon(
+                        imageVector = Icons.Default.CheckCircle,
+                        contentDescription = "Completed",
+                        tint = MkonNeonGreen,
+                        modifier = Modifier.size(24.dp)
+                    )
                 }
             }
         }

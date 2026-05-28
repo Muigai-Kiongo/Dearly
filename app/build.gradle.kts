@@ -41,6 +41,11 @@ android {
     buildFeatures {
         compose = true
     }
+    packaging {
+        resources {
+            excludes += "/META-INF/DEPENDENCIES"
+        }
+    }
 }
 
 dependencies {
@@ -54,6 +59,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.transport.runtime)
 
     // Room
@@ -64,6 +70,8 @@ dependencies {
     // Hilt
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
+    implementation(libs.androidx.hilt.work)
+    ksp(libs.androidx.hilt.compiler)
 
     // Navigation
     implementation(libs.androidx.navigation.compose.v280)
@@ -71,6 +79,20 @@ dependencies {
 
     // JSON serialization library
     implementation(libs.kotlinx.serialization.json)
+
+    // Glance (Widgets)
+    implementation(libs.androidx.glance.appwidget)
+    implementation(libs.androidx.glance.material3)
+
+    // WorkManager (for reminders/sync)
+    implementation(libs.androidx.work.runtime.ktx)
+
+    // CSV Parsing
+    implementation(libs.kotlin.csv.library)
+
+    // Google Calendar API
+    implementation(libs.google.api.client.android)
+    implementation(libs.google.services.calendar)
 
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 

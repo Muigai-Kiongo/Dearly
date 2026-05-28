@@ -18,6 +18,12 @@ class ProjectRepositoryImpl @Inject constructor(
         }
     }
 
+    override fun getProjectsForClient(clientId: Int): Flow<List<Project>> {
+        return projectDao.getProjectsForClient(clientId).map { entities ->
+            entities.map { it.toDomainModel() }
+        }
+    }
+
     override suspend fun getProjectById(id: Int): Project? {
         return projectDao.getProjectById(id)?.toDomainModel()
     }

@@ -24,6 +24,8 @@ class AddEditClientViewModel @Inject constructor(
     
     var name by mutableStateOf("")
     var email by mutableStateOf("")
+    var phone by mutableStateOf("")
+    var notes by mutableStateOf("")
     var isSaved by mutableStateOf(false)
     var isEditMode by mutableStateOf(false)
 
@@ -34,6 +36,8 @@ class AddEditClientViewModel @Inject constructor(
                 repository.getClientById(id)?.let { client ->
                     name = client.name
                     email = client.email ?: ""
+                    phone = client.contactPhone ?: ""
+                    notes = client.notes ?: ""
                 }
             }
         }
@@ -46,7 +50,9 @@ class AddEditClientViewModel @Inject constructor(
                 Client(
                     id = navArgs.clientId ?: 0, 
                     name = name, 
-                    email = email.ifBlank { null }
+                    email = email.ifBlank { null },
+                    contactPhone = phone.ifBlank { null },
+                    notes = notes.ifBlank { null }
                 )
             )
             isSaved = true

@@ -17,6 +17,13 @@ import com.mkon.dearly.features.clients.ui.AddEditClientScreenRoot
 import com.mkon.dearly.features.clients.ui.ClientDetailScreenRoot
 import com.mkon.dearly.features.clients.ui.ClientListScreenRoot
 import com.mkon.dearly.features.dashboard.ui.DashboardScreenRoot
+import com.mkon.dearly.features.import_export.ui.ImportMappingScreen
+import com.mkon.dearly.features.invoicing.ui.AddEditInvoiceScreen
+import com.mkon.dearly.features.invoicing.ui.InvoiceListScreenRoot
+import com.mkon.dearly.features.invoicing.ui.detail.InvoiceDetailScreenRoot
+import androidx.compose.material.icons.filled.Event
+import com.mkon.dearly.features.events.ui.AddEditEventScreen
+import com.mkon.dearly.features.events.ui.EventsScreen
 import com.mkon.dearly.features.projects.ui.AddEditProjectScreenRoot
 import com.mkon.dearly.features.projects.ui.ProjectDetailScreenRoot
 import com.mkon.dearly.features.projects.ui.ProjectListScreenRoot
@@ -36,8 +43,9 @@ fun DearlyNavGraph(
     val isTasksSelected = currentDestination?.hierarchy?.any { it.hasRoute<TaskListRoute>() } == true
     val isProjectsSelected = currentDestination?.hierarchy?.any { it.hasRoute<ProjectListRoute>() } == true
     val isClientsSelected = currentDestination?.hierarchy?.any { it.hasRoute<ClientListRoute>() } == true
+    val isEventsSelected = currentDestination?.hierarchy?.any { it.hasRoute<EventsRoute>() } == true
 
-    val showBottomBar = isDashboardSelected || isTasksSelected || isProjectsSelected || isClientsSelected
+    val showBottomBar = isDashboardSelected || isTasksSelected || isProjectsSelected || isClientsSelected || isEventsSelected
 
     Scaffold(
         bottomBar = {
@@ -99,6 +107,20 @@ fun DearlyNavGraph(
                             }
                         }
                     )
+                    NavigationBarItem(
+                        icon = { Icon(Icons.Default.Event, contentDescription = "Events") },
+                        label = { Text("Events") },
+                        selected = isEventsSelected,
+                        onClick = {
+                            navController.navigate(EventsRoute) {
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        }
+                    )
                 }
             }
         }
@@ -118,6 +140,12 @@ fun DearlyNavGraph(
                     },
                     onNavigateToAddTask = {
                         navController.navigate(AddEditTaskRoute(taskId = null))
+                    },
+                    onNavigateToEventDetail = { eventId ->
+                        navController.navigate(AddEditEventRoute(eventId))
+                    },
+                    onNavigateToImport = {
+                        navController.navigate(ImportMappingRoute)
                     }
                 )
             }
@@ -135,6 +163,50 @@ fun DearlyNavGraph(
                     },
                     onNavigateToProjects = {
                         navController.navigate(ProjectListRoute)
+                    },
+                    onNavigateToInvoices = {
+                        navController.navigate(InvoiceListRoute)
+                    },
+                    onNavigateToImport = {
+                        navController.navigate(ImportMappingRoute)
+                    }
+                )
+            }
+
+            composable<ImportMappingRoute> {
+                ImportMappingScreen(
+                    onNavigateBack = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
+            composable<InvoiceListRoute> {
+                InvoiceListScreenRoot(
+                    onNavigateBack = {
+                        navController.popBackStack()
+                    },
+                    onNavigateToCreateInvoice = {
+                        navController.navigate(AddEditInvoiceRoute())
+                    },
+                    onNavigateToInvoiceDetail = { invoiceId ->
+                        navController.navigate(InvoiceDetailRoute(invoiceId))
+                    }
+                )
+            }
+
+            composable<InvoiceDetailRoute> {
+                InvoiceDetailScreenRoot(
+                    onNavigateBack = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
+            composable<AddEditInvoiceRoute> {
+                AddEditInvoiceScreen(
+                    onBack = {
+                        navController.popBackStack()
                     }
                 )
             }
@@ -210,6 +282,9 @@ fun DearlyNavGraph(
                     onNavigateToAddProject = { clientId: Int ->
                         navController.navigate(AddEditProjectRoute(clientId = clientId))
                     },
+                    onNavigateToProjectDetail = { projectId ->
+                        navController.navigate(ProjectDetailRoute(projectId))
+                    },
                     onNavigateBack = {
                         navController.popBackStack()
                     }
@@ -224,6 +299,25 @@ fun DearlyNavGraph(
                     onNavigateToAddTask = { projectId: Int, clientId: Int? ->
                         navController.navigate(AddEditTaskRoute(projectId = projectId, clientId = clientId))
                     },
+                    onNavigateBack = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
+            composable<EventsRoute> {
+                EventsScreen(
+                    onAddEventClick = {
+                        navController.navigate(AddEditEventRoute())
+                    },
+                    onEventClick = { eventId ->
+                        navController.navigate(AddEditEventRoute(eventId))
+                    }
+                )
+            }
+
+            composable<AddEditEventRoute> {
+                AddEditEventScreen(
                     onNavigateBack = {
                         navController.popBackStack()
                     }

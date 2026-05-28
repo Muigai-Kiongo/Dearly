@@ -8,5 +8,6 @@ data class ClientEntity(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
     val name: String,
     val email: String? = null,
-    val hourlyRate: Double? = null // Useful for tracking freelance billing
+    val contactPhone: String? = null,
+    val notes: String? = null
 )

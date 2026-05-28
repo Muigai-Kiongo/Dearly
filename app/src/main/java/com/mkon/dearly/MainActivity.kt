@@ -22,8 +22,8 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    // Replace TaskListScreenRoot() with the entire Nav Graph
-                    DearlyNavGraph()
+                    // The main entry point for the app with Drawer and BottomBar
+                    DearlyApp()
                 }
             }
         }

@@ -8,7 +8,8 @@ fun ClientEntity.toDomainModel(): Client {
         id = id,
         name = name,
         email = email,
-        hourlyRate = hourlyRate
+        contactPhone = contactPhone,
+        notes = notes
     )
 }
 
@@ -17,7 +18,8 @@ fun Client.toEntity(): ClientEntity {
         id = id,
         name = name,
         email = email,
-        hourlyRate = hourlyRate
+        contactPhone = contactPhone,
+        notes = notes
     )
 }
 

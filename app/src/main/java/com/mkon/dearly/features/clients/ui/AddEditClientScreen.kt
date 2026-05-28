@@ -78,6 +78,28 @@ fun AddEditClientScreenRoot(
                     unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
                 )
             )
+            OutlinedTextField(
+                value = viewModel.phone, 
+                onValueChange = { viewModel.phone = it }, 
+                label = { Text("Phone (Optional)") }, 
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+                )
+            )
+            OutlinedTextField(
+                value = viewModel.notes, 
+                onValueChange = { viewModel.notes = it }, 
+                label = { Text("Notes (Optional)") }, 
+                modifier = Modifier.fillMaxWidth().height(120.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+                )
+            )
         }
     }
 }

@@ -2,24 +2,31 @@ package com.mkon.dearly.features.tasks.ui.addedit
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mkon.dearly.core.domain.model.BillingMode
 import java.text.SimpleDateFormat
 import java.util.*
 
 @Composable
 fun AddEditTaskScreenRoot(
-    viewModel: AddEditTaskViewModel = hiltViewModel(),
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    viewModel: AddEditTaskViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
@@ -48,36 +55,17 @@ fun AddEditTaskScreen(
     )
     
     if (state.isDatePickerVisible) {
-        DatePickerDialog(
-            onDismissRequest = { onEvent(AddEditTaskEvent.OnDatePickerVisibilityChange(false)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onEvent(AddEditTaskEvent.OnDeadlineChange(datePickerState.selectedDateMillis))
-                        onEvent(AddEditTaskEvent.OnDatePickerVisibilityChange(false))
-                    },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.primary)
-                ) { Text("OK") }
-            },
-            dismissButton = {
-                TextButton(onClick = { onEvent(AddEditTaskEvent.OnDatePickerVisibilityChange(false)) }) {
-                    Text("Cancel")
-                }
-            },
-            colors = DatePickerDefaults.colors(
-                containerColor = MaterialTheme.colorScheme.surface
-            )
-        ) {
-            DatePicker(
-                state = datePickerState,
-                colors = DatePickerDefaults.colors(
-                    selectedDayContainerColor = MaterialTheme.colorScheme.primary,
-                    selectedDayContentColor = MaterialTheme.colorScheme.onPrimary,
-                    todayContentColor = MaterialTheme.colorScheme.primary,
-                    todayDateBorderColor = MaterialTheme.colorScheme.primary
-                )
-            )
-        }
+        DatePickerModal(
+            onDateSelected = { onEvent(AddEditTaskEvent.OnDeadlineChange(it)) },
+            onDismiss = { onEvent(AddEditTaskEvent.OnDatePickerVisibilityChange(false)) }
+        )
+    }
+
+    if (state.isScheduledDatePickerVisible) {
+        DatePickerModal(
+            onDateSelected = { onEvent(AddEditTaskEvent.OnScheduledDateChange(it)) },
+            onDismiss = { onEvent(AddEditTaskEvent.OnScheduledDatePickerVisibilityChange(false)) }
+        )
     }
 
     Scaffold(
@@ -115,7 +103,8 @@ fun AddEditTaskScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(16.dp),
+                .padding(16.dp)
+                .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Client Dropdown
@@ -247,6 +236,90 @@ fun AddEditTaskScreen(
                     )
                 )
             }
+
+            // Scheduled Date Picker
+            val scheduledText = state.scheduledDate?.let {
+                SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()).format(Date(it))
+            } ?: "Not scheduled"
+
+            Box(modifier = Modifier.fillMaxWidth().clickable { onEvent(AddEditTaskEvent.OnScheduledDatePickerVisibilityChange(true)) }) {
+                OutlinedTextField(
+                    value = scheduledText,
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Schedule for Date (Agile Target)") },
+                    leadingIcon = { Icon(Icons.Default.DateRange, contentDescription = null, tint = Color(0xFF00F0FF)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = false,
+                    shape = RoundedCornerShape(24.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        disabledTextColor = MaterialTheme.colorScheme.onSurface,
+                        disabledBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                        disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        disabledLeadingIconColor = Color(0xFF00F0FF)
+                    )
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("Bill Client for this Task?", style = MaterialTheme.typography.bodyLarge)
+                Switch(
+                    checked = state.isBillable,
+                    onCheckedChange = { onEvent(AddEditTaskEvent.OnBillableChange(it)) },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = MaterialTheme.colorScheme.primary,
+                        checkedTrackColor = MaterialTheme.colorScheme.primaryContainer
+                    )
+                )
+            }
+
+            if (state.isBillable) {
+                OutlinedTextField(
+                    value = state.fixedPriceAmount,
+                    onValueChange = { onEvent(AddEditTaskEvent.OnFixedPriceAmountChange(it)) },
+                    label = { Text("Price ($)") },
+                    prefix = { Text("$") },
+                    modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+                    )
+                )
+            }
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DatePickerModal(
+    onDateSelected: (Long?) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val datePickerState = rememberDatePickerState()
+
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = {
+                onDateSelected(datePickerState.selectedDateMillis)
+                onDismiss()
+            }) {
+                Text("OK")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    ) {
+        DatePicker(state = datePickerState)
     }
 }
