@@ -1,0 +1,23 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="40dp"
+    android:viewportWidth="200"
+    android:viewportHeight="40">
+    <group android:translateX="0" android:translateY="0">
+        <!-- "Day Early" Text placeholder as paths for compatibility -->
+        <!-- Just using a simple stylized text representation -->
+        <path
+            android:fillColor="#888888"
+            android:pathData="M20,15 L25,15 L25,25 L20,25 Z M30,15 L35,15 L35,25 L30,25 Z" /> <!-- D E placeholder -->
+        <!-- Since I can't easily generate complex text paths here, I will use a simple text-based approach if possible, but Vector Drawables don't support <text> tags well -->
+        <!-- I'll use a simple horizontal line and dots to represent the concept of 'early timeline' -->
+        <path
+            android:fillColor="#00F0FF"
+            android:pathData="M10,20 L190,20"
+            android:strokeWidth="1"
+            android:strokeColor="#888888" />
+        <path
+            android:fillColor="#00F0FF"
+            android:pathData="M20,20 A2,2 0 1 1 16,20 A2,2 0 1 1 20,20" />
+    </group>
+</vector>

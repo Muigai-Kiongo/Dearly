@@ -8,11 +8,11 @@ plugins {
 }
 
 android {
-    namespace = "com.mkon.dearly"
+    namespace = "tech.mkon.dearly"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.mkon.dearly"
+        applicationId = "tech.mkon.dearly"
         minSdk = 24
         targetSdk = 35
         versionCode = 1
@@ -32,11 +32,11 @@ android {
     }
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
     kotlin {
-        jvmToolchain(11)
+        jvmToolchain(17)
     }
     buildFeatures {
         compose = true
@@ -44,6 +44,11 @@ android {
     packaging {
         resources {
             excludes += "/META-INF/DEPENDENCIES"
+            excludes += "/META-INF/INDEX.LIST"
+            excludes += "/META-INF/LICENSE*"
+            excludes += "/META-INF/NOTICE*"
+            excludes += "/META-INF/AL2.0"
+            excludes += "/META-INF/LGPL2.1"
         }
     }
 }
@@ -84,15 +89,27 @@ dependencies {
     implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.glance.material3)
 
+    // Splash Screen
+    implementation(libs.androidx.core.splashscreen)
+
     // WorkManager (for reminders/sync)
     implementation(libs.androidx.work.runtime.ktx)
 
     // CSV Parsing
     implementation(libs.kotlin.csv.library)
 
+    // DataStore
+    implementation(libs.androidx.datastore.preferences)
+
+    // Credentials
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services.auth)
+
     // Google Calendar API
     implementation(libs.google.api.client.android)
     implementation(libs.google.services.calendar)
+    implementation(libs.google.services.drive)
+    implementation(libs.play.services.auth)
 
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 

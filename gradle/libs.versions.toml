@@ -18,13 +18,18 @@ hiltNavigationCompose = "1.2.0"
 hiltWork = "1.2.0"
 transportRuntime = "4.1.0"
 desugar_jdk_libs = "2.1.2"
+datastore = "1.1.1"
 
 glance = "1.1.1"
 work = "2.9.1"
 google-api-client = "2.2.0"
 google-oauth-client = "1.34.1"
-google-services-calendar = "v3-rev20220715-2.0.0"
+google-services-calendar = "v3-rev20260614-2.0.0"
+google-services-drive = "v3-rev20260428-2.0.0"
+play-services-auth = "21.2.0"
+credentials = "1.2.2"
 kotlinCsv = "1.9.3"
+splashscreen = "1.0.1"
 
 [libraries]
 androidx-glance-appwidget = { group = "androidx.glance", name = "glance-appwidget", version.ref = "glance" }
@@ -32,6 +37,8 @@ androidx-glance-material3 = { group = "androidx.glance", name = "glance-material
 androidx-work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "work" }
 google-api-client-android = { group = "com.google.api-client", name = "google-api-client-android", version.ref = "google-api-client" }
 google-services-calendar = { group = "com.google.apis", name = "google-api-services-calendar", version.ref = "google-services-calendar" }
+google-services-drive = { group = "com.google.apis", name = "google-api-services-drive", version.ref = "google-services-drive" }
+play-services-auth = { group = "com.google.android.gms", name = "play-services-auth", version.ref = "play-services-auth" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-navigation-compose-v280 = { module = "androidx.navigation:navigation-compose", version.ref = "navigationComposeVersion" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -63,6 +70,10 @@ kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serializa
 transport-runtime = { group = "com.google.android.datatransport", name = "transport-runtime", version.ref = "transportRuntime" }
 desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugar_jdk_libs" }
 kotlin-csv-library = { group = "com.github.doyaaaaaken", name = "kotlin-csv-jvm", version.ref = "kotlinCsv" }
+androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "splashscreen" }
+androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" }
+androidx-credentials = { group = "androidx.credentials", name = "credentials", version.ref = "credentials" }
+androidx-credentials-play-services-auth = { group = "androidx.credentials", name = "credentials-play-services-auth", version.ref = "credentials" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

@@ -1,0 +1,25 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="512dp"
+    android:height="512dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <!-- Obsidian Black Background (Optional, typically handled by container) -->
+
+    <!-- Stylized D Structure -->
+    <path
+        android:fillColor="#00F0FF"
+        android:pathData="M120,80 L120,432 L280,432 C380,432 440,360 440,256 C440,152 380,80 280,80 L120,80 Z M180,140 L280,140 C340,140 380,180 380,256 C380,332 340,372 280,372 L180,372 L180,140 Z" />
+
+    <!-- Rising Sun (representing "Early") -->
+    <path
+        android:fillColor="#00F0FF"
+        android:pathData="M220,256 A60,60 0 0 1 340,256 L220,256 Z" />
+
+    <!-- Sun Rays -->
+    <path
+        android:fillColor="#00F0FF"
+        android:pathData="M280,170 L280,190 M345,210 L330,220 M215,210 L230,220"
+        android:strokeWidth="12"
+        android:strokeColor="#00F0FF"
+        android:strokeLineCap="round" />
+</vector>
