@@ -98,7 +98,17 @@ fun DearlyApp(
         when (pendingDestination) {
             MainActivity.OPEN_CALENDAR -> navController.navigate(EventsRoute) { launchSingleTop = true }
             MainActivity.OPEN_ADD_TASK -> navController.navigate(AddEditTaskRoute())
+            MainActivity.OPEN_NOTIFICATIONS -> navController.navigate(NotificationsRoute) { launchSingleTop = true }
             null -> return@LaunchedEffect
+            else -> {
+                // Reminder taps: "task:12", "event:3", "invoice:5".
+                val id = pendingDestination.substringAfter(':', "").toIntOrNull()
+                when (pendingDestination.substringBefore(':')) {
+                    "task" -> id?.let { navController.navigate(TaskDetailRoute(it)) }
+                    "event" -> id?.let { navController.navigate(AddEditEventRoute(it)) }
+                    "invoice" -> id?.let { navController.navigate(InvoiceDetailRoute(it)) }
+                }
+            }
         }
         onDestinationHandled()
     }
@@ -197,6 +207,7 @@ private fun HomeTab(nav: NavHostController, goTo: (TopLevelDestination) -> Unit)
             addEvent = { nav.navigate(AddEditEventRoute()) },
             calendar = { nav.navigate(EventsRoute) },
             settings = { nav.navigate(SettingsRoute) },
+            notifications = { nav.navigate(NotificationsRoute) { launchSingleTop = true } },
             import = { nav.navigate(ImportMappingRoute) },
             tasks = { goTo(TopLevelDestination.TASKS) },
             projects = { goTo(TopLevelDestination.PROJECTS) },
@@ -277,6 +288,20 @@ private fun androidx.navigation.NavGraphBuilder.dearlyGraph(nav: NavHostControll
         )
     }
     composable<SettingsRoute> { SettingsScreen(onNavigateBack = back, onOpenInvoiceDesign = { nav.navigate(InvoiceDesignRoute) }) }
+    composable<NotificationsRoute> {
+        app.mkontech.dearly.core.notification.ui.NotificationsScreen(
+            onNavigateBack = back,
+            onOpen = { n ->
+                val id = n.targetId
+                when {
+                    id == null -> Unit
+                    n.kind == app.mkontech.dearly.core.notification.NotificationKind.EVENT.name -> nav.navigate(AddEditEventRoute(id))
+                    n.kind == app.mkontech.dearly.core.notification.NotificationKind.INVOICE_OVERDUE.name -> nav.navigate(InvoiceDetailRoute(id))
+                    else -> nav.navigate(TaskDetailRoute(id))
+                }
+            }
+        )
+    }
     composable<InvoiceDesignRoute> { app.mkontech.dearly.features.settings.ui.InvoiceDesignScreen(onNavigateBack = back) }
     composable<ImportMappingRoute> { ImportMappingScreen(onNavigateBack = back) }
 

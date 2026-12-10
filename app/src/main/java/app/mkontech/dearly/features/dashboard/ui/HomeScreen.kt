@@ -190,6 +190,7 @@ data class HomeNavigation(
     val addEvent: () -> Unit,
     val calendar: () -> Unit,
     val settings: () -> Unit,
+    val notifications: () -> Unit,
     val import: () -> Unit,
     val tasks: () -> Unit,
     val projects: () -> Unit,
@@ -224,6 +225,7 @@ fun HomeScreenRoot(nav: HomeNavigation, viewModel: HomeViewModel = hiltViewModel
                 actions = {
                     AmountVisibilityToggle()
                     IconButton(onClick = nav.calendar) { Icon(Icons.Default.CalendarMonth, contentDescription = "Calendar") }
+                    app.mkontech.dearly.core.notification.ui.NotificationBell(onClick = nav.notifications)
                     Box {
                         IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, contentDescription = "More") }
                         ActionMenu(

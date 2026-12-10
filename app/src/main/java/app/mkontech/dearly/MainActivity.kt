@@ -34,6 +34,9 @@ class MainActivity : FragmentActivity() {
 
     @Inject lateinit var lockManager: AppLockManager
 
+    @Inject
+    lateinit var notifier: app.mkontech.dearly.core.notification.AppNotifier
+
     /** Screen requested by a widget tap ("calendar", "add_task"), consumed once. */
     private val pendingDestination = MutableStateFlow<String?>(null)
 
@@ -58,7 +61,10 @@ class MainActivity : FragmentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
         )
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) pendingDestination.value = intent.getStringExtra(EXTRA_OPEN)
+        if (savedInstanceState == null) {
+            pendingDestination.value = intent.getStringExtra(EXTRA_OPEN)
+            markTappedNotificationRead(intent)
+        }
 
         setContent {
             DearlyTheme {
@@ -78,6 +84,12 @@ class MainActivity : FragmentActivity() {
                         AnimatedVisibility(visible = isLocked, enter = fadeIn(), exit = fadeOut()) {
                             LockScreen(lockManager)
                         }
+                        // In-app pop-ups for reminders; they wait while the app is locked.
+                        app.mkontech.dearly.core.notification.ui.ReminderBannerHost(
+                            notifier = notifier,
+                            enabled = !isLocked,
+                            onOpen = { pendingDestination.value = app.mkontech.dearly.core.notification.AppNotifier.destinationFor(it) }
+                        )
                     }
                     if (!isLocked) RequestNotificationPermission()
                     val lockSettings by lockManager.settings.collectAsState(initial = app.mkontech.dearly.core.security.AppLockSettings())
@@ -92,15 +104,25 @@ class MainActivity : FragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         intent.getStringExtra(EXTRA_OPEN)?.let { pendingDestination.value = it }
+        markTappedNotificationRead(intent)
+    }
+
+    /** A tray notification that was tapped counts as read in the inbox. */
+    private fun markTappedNotificationRead(intent: Intent?) {
+        val id = intent?.getIntExtra(app.mkontech.dearly.core.notification.AppNotifier.EXTRA_NOTIFICATION_ID, -1) ?: -1
+        if (id != -1) lifecycleScope.launch { notifier.markRead(id) }
     }
 
     override fun onStart() {
         super.onStart()
+        app.mkontech.dearly.core.notification.AppVisibility.isForeground = true
+        app.mkontech.dearly.core.notification.DeadlineCheckWorker.runNow(this)
         lifecycleScope.launch { lockManager.onAppForegrounded() }
     }
 
     override fun onStop() {
         super.onStop()
+        app.mkontech.dearly.core.notification.AppVisibility.isForeground = false
         // Ignore stops caused by rotation etc.; only real backgrounding counts.
         if (!isChangingConfigurations) lockManager.onAppBackgrounded()
     }
@@ -110,6 +132,7 @@ class MainActivity : FragmentActivity() {
         const val EXTRA_OPEN = "dearly.open"
         const val OPEN_CALENDAR = "calendar"
         const val OPEN_ADD_TASK = "add_task"
+        const val OPEN_NOTIFICATIONS = "notifications"
     }
 }
 

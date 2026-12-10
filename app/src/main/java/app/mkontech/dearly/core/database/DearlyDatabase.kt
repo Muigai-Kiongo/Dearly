@@ -45,9 +45,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ProjectClientCrossRef::class,
         EventClientCrossRef::class,
         TaskClientCrossRef::class,
-        CalendarLinkEntity::class
+        CalendarLinkEntity::class,
+        app.mkontech.dearly.core.database.entity.AppNotificationEntity::class
     ],
-    version = 19,
+    version = 20,
     exportSchema = false
 )
 abstract class DearlyDatabase : RoomDatabase() {
@@ -63,8 +64,22 @@ abstract class DearlyDatabase : RoomDatabase() {
     abstract val serviceDao: ServiceDao
     abstract val subscriptionDao: SubscriptionDao
     abstract val calendarLinkDao: CalendarLinkDao
+    abstract val appNotificationDao: app.mkontech.dearly.core.database.dao.AppNotificationDao
 
     companion object {
+        /** v20: in-app notification inbox. New table only. */
+        val MIGRATION_19_20 = object : Migration(19, 20) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `app_notifications` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `kind` TEXT NOT NULL, " +
+                        "`title` TEXT NOT NULL, `body` TEXT NOT NULL, `targetId` INTEGER, " +
+                        "`createdAt` INTEGER NOT NULL, `isRead` INTEGER NOT NULL, `dedupeKey` TEXT NOT NULL)"
+                )
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_app_notifications_dedupeKey` ON `app_notifications` (`dedupeKey`)")
+            }
+        }
+
         /** v19: invoice line items and notes. Additive columns only. */
         val MIGRATION_18_19 = object : Migration(18, 19) {
             override fun migrate(db: SupportSQLiteDatabase) {

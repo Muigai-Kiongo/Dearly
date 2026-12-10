@@ -33,7 +33,7 @@ object DatabaseModule {
             DearlyDatabase::class.java,
             "dearly_database"
         )
-            .addMigrations(DearlyDatabase.MIGRATION_17_18, DearlyDatabase.MIGRATION_18_19)
+            .addMigrations(DearlyDatabase.MIGRATION_17_18, DearlyDatabase.MIGRATION_18_19, DearlyDatabase.MIGRATION_19_20)
             // Only used for schema jumps with no migration (pre-v17 dev builds).
             .fallbackToDestructiveMigration()
             .build()
@@ -78,6 +78,11 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideSubscriptionDao(database: DearlyDatabase): SubscriptionDao = database.subscriptionDao
+
+    @Provides
+    @Singleton
+    fun provideAppNotificationDao(database: DearlyDatabase): app.mkontech.dearly.core.database.dao.AppNotificationDao =
+        database.appNotificationDao
 
     @Provides
     @Singleton

@@ -25,45 +25,57 @@ class EventAlarmReceiver : BroadcastReceiver() {
     @Inject
     lateinit var eventAlarmScheduler: EventAlarmScheduler
 
+    @Inject
+    lateinit var notifier: app.mkontech.dearly.core.notification.AppNotifier
+
+    /** Start time of the occurrence this alarm is for (repeating events move forward). */
+    private fun nextOccurrence(start: Long, repeat: app.mkontech.dearly.core.domain.model.RepeatFrequency, now: Long): Long {
+        val step = when (repeat) {
+            app.mkontech.dearly.core.domain.model.RepeatFrequency.DAILY -> 86_400_000L
+            app.mkontech.dearly.core.domain.model.RepeatFrequency.WEEKLY -> 7 * 86_400_000L
+            app.mkontech.dearly.core.domain.model.RepeatFrequency.MONTHLY -> 30 * 86_400_000L
+            else -> return start
+        }
+        var t = start
+        while (t < now - 60_000) t += step
+        return t
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
             rescheduleAllEvents(context)
             return
         }
 
-        val eventTitle = intent.getStringExtra("EVENT_TITLE") ?: "Event Reminder"
+        val eventTitle = intent.getStringExtra("EVENT_TITLE") ?: "Event"
         val eventId = intent.getIntExtra("EVENT_ID", -1)
 
-        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val channelId = "event_reminders"
-
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                channelId,
-                "Event Reminders",
-                NotificationManager.IMPORTANCE_HIGH
-            )
-            notificationManager.createNotificationChannel(channel)
+        // Saved to the inbox, then shown as a pop-up (app open) or a phone notification.
+        val pending = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val event = if (eventId != -1) eventRepository.getEventById(eventId) else null
+                val now = System.currentTimeMillis()
+                val start = event?.startTime?.let { nextOccurrence(it, event.repeatFrequency, now) }
+                val body = when {
+                    start == null -> "Your event is starting soon."
+                    start - now <= 60_000 -> "Starting now."
+                    else -> {
+                        val mins = ((start - now) / 60_000).toInt()
+                        val clock = java.text.SimpleDateFormat("h:mm a", java.util.Locale.getDefault()).format(java.util.Date(start))
+                        if (mins < 60) "Starts in $mins min, at $clock." else "Starts at $clock."
+                    }
+                }
+                notifier.post(
+                    app.mkontech.dearly.core.notification.NotificationKind.EVENT,
+                    event?.title ?: eventTitle, body, eventId.takeIf { it != -1 },
+                    // One per occurrence, so repeating events remind every time.
+                    "event_${eventId}_${start ?: now / 60_000}"
+                )
+            } finally {
+                pending.finish()
+            }
         }
-
-        val activityIntent = Intent(context, MainActivity::class.java)
-        val pendingIntent = PendingIntent.getActivity(
-            context,
-            eventId,
-            activityIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val notification = NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle(eventTitle)
-            .setContentText("Your event is starting soon!")
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setAutoCancel(true)
-            .setContentIntent(pendingIntent)
-            .build()
-
-        notificationManager.notify(eventId, notification)
 
         // Reschedule if repeating
         if (eventId != -1) {

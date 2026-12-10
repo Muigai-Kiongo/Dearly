@@ -35,6 +35,7 @@ class DearlyApplication : Application(), Configuration.Provider {
         super.onCreate()
         setupRecurringPayments()
         initializeSyncTasks()
+        app.mkontech.dearly.core.notification.DeadlineCheckWorker.schedule(this)
     }
 
     private fun setupRecurringPayments() {

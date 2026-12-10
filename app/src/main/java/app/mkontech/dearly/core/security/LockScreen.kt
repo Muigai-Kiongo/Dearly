@@ -40,6 +40,9 @@ fun LockScreen(lockManager: AppLockManager) {
     var pin by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
     val shake = remember { Animatable(0f) }
+    // Known PIN length: unlock as soon as the last digit goes in, no Continue tap.
+    val pinLength by produceState<Int?>(null) { value = lockManager.pinLength() }
+    var checking by remember { mutableStateOf(false) }
 
     fun askDevice() {
         if (!canUseDevice) return
@@ -73,7 +76,10 @@ fun LockScreen(lockManager: AppLockManager) {
     }
 
     fun submit(entered: String) = scope.launch {
-        when (val r = lockManager.tryUnlockWithPin(entered)) {
+        checking = true
+        val r = lockManager.tryUnlockWithPin(entered)
+        checking = false
+        when (r) {
             AppLockManager.PinResult.Success -> Unit
             is AppLockManager.PinResult.Wrong -> {
                 message = "Wrong PIN · ${r.attemptsLeft} ${if (r.attemptsLeft == 1) "try" else "tries"} left"
@@ -96,13 +102,19 @@ fun LockScreen(lockManager: AppLockManager) {
                 "Your phone's fingerprints or screen lock changed. Enter your PIN to continue." else null,
             shakeOffset = shake.value,
             onDigit = { d ->
-                if (pin.length < 6) {
+                if (pin.length < 6 && !checking) {
                     pin += d
                     message = null
+                    val known = pinLength
+                    // A PIN set before its length was saved uses Continue once; the
+                    // length is stored on that unlock. Every try counts toward the limit.
+                    if (known != null && pin.length == known) submit(pin)
                 }
             },
             onBackspace = { pin = pin.dropLast(1) },
             onConfirm = if (pin.length >= 4) ({ submit(pin) }) else null,
+            showConfirm = pinLength == null,
+            dotCount = pinLength,
             extraKey = if (canUseDevice) Icons.Default.Fingerprint to { askDevice() } else null
         )
     }
@@ -121,6 +133,9 @@ fun PinEntryLayout(
     onDigit: (Char) -> Unit,
     onBackspace: () -> Unit,
     onConfirm: (() -> Unit)?,
+    showConfirm: Boolean = true,
+    /** Exact number of dots to show when the PIN length is known. */
+    dotCount: Int? = null,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     shakeOffset: Float = 0f,
@@ -148,7 +163,7 @@ fun PinEntryLayout(
             modifier = Modifier.offset(x = shakeOffset.dp)
         ) {
             // Show at least 4 dots; grow as the user types up to maxLength.
-            repeat(maxOf(4, pin.length).coerceAtMost(maxLength)) { i ->
+            repeat(dotCount ?: maxOf(4, pin.length).coerceAtMost(maxLength)) { i ->
                 val filled = i < pin.length
                 Box(
                     Modifier
@@ -184,6 +199,7 @@ fun PinEntryLayout(
             PadKey(label = "0") { onDigit('0') }
             PadIconKey(Icons.AutoMirrored.Filled.Backspace, "Delete", onClick = onBackspace)
         }
+        if (showConfirm) {
         Spacer(Modifier.height(20.dp))
         Button(
             onClick = { onConfirm?.invoke() },
@@ -193,6 +209,10 @@ fun PinEntryLayout(
                 .height(52.dp),
             colors = ButtonDefaults.buttonColors(containerColor = ElectricCyan, contentColor = ObsidianBlack)
         ) { Text("Continue", fontWeight = FontWeight.Bold) }
+        } else {
+            // Unlocks on the last digit; keep the layout height steady.
+            Spacer(Modifier.height(72.dp))
+        }
     }
 }
 
@@ -241,8 +261,24 @@ fun SetPinFlow(
             pin = pin,
             maxLength = 6,
             message = message,
-            onDigit = { if (pin.length < 6) { pin += it; message = null } },
+            onDigit = {
+                if (pin.length < 6) {
+                    pin += it
+                    message = null
+                    // Confirm step: check as soon as it's as long as the first entry.
+                    val chosen = first
+                    if (chosen != null && pin.length == chosen.length) {
+                        if (chosen == pin) onPinChosen(pin) else {
+                            first = null
+                            pin = ""
+                            message = "PINs didn't match. Start again."
+                        }
+                    }
+                }
+            },
             onBackspace = { pin = pin.dropLast(1) },
+            showConfirm = first == null,
+            dotCount = first?.length,
             onConfirm = if (pin.length >= 4) ({
                 val chosen = first
                 if (chosen == null) {
@@ -271,6 +307,14 @@ fun VerifyPinFlow(
     val scope = rememberCoroutineScope()
     var pin by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
+    val pinLength by produceState<Int?>(null) { value = lockManager.pinLength() }
+
+    fun check(entered: String) = scope.launch {
+        if (lockManager.verifyPin(entered)) onVerified() else {
+            message = "Wrong PIN"
+            pin = ""
+        }
+    }
 
     androidx.activity.compose.BackHandler(onBack = onCancel)
     Surface(modifier = Modifier.fillMaxSize(), color = ObsidianBlack) {
@@ -280,7 +324,15 @@ fun VerifyPinFlow(
             pin = pin,
             maxLength = 6,
             message = message,
-            onDigit = { if (pin.length < 6) { pin += it; message = null } },
+            showConfirm = pinLength == null,
+            dotCount = pinLength,
+            onDigit = {
+                if (pin.length < 6) {
+                    pin += it
+                    message = null
+                    if (pinLength != null && pin.length == pinLength) check(pin)
+                }
+            },
             onBackspace = { pin = pin.dropLast(1) },
             onConfirm = if (pin.length >= 4) ({
                 scope.launch {

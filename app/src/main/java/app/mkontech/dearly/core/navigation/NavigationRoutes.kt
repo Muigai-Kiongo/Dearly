@@ -78,6 +78,9 @@ object SettingsRoute : Route
 @Serializable
 object InvoiceDesignRoute : Route
 
+@Serializable
+object NotificationsRoute : Route
+
 // The five tabs shown in the bottom bar. Everything else (events, settings,
 // import, detail and edit screens) is pushed on top of one of these tabs.
 enum class TopLevelDestination(

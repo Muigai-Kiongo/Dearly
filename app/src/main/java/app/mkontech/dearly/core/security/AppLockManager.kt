@@ -6,6 +6,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -46,6 +47,7 @@ class AppLockManager @Inject constructor(
         val BIOMETRIC_ENABLED = booleanPreferencesKey("biometric_enabled")
         val PIN_HASH = stringPreferencesKey("pin_hash")
         val PIN_SALT = stringPreferencesKey("pin_salt")
+        val PIN_LENGTH = intPreferencesKey("pin_length")
         // Fingerprint unlock: a random token encrypted with the keystore key.
         val BIO_CIPHERTEXT = stringPreferencesKey("bio_ct")
         val BIO_IV = stringPreferencesKey("bio_iv")
@@ -193,8 +195,14 @@ class AppLockManager @Inject constructor(
     suspend fun verifyPin(pin: String): Boolean {
         val prefs = context.securityStore.data.first()
         val salt = prefs[PIN_SALT] ?: return false
-        return hash(pin, salt) == prefs[PIN_HASH]
+        val ok = hash(pin, salt) == prefs[PIN_HASH]
+        // PINs set before the length was stored learn it on first correct entry.
+        if (ok && prefs[PIN_LENGTH] == null) context.securityStore.edit { it[PIN_LENGTH] = pin.length }
+        return ok
     }
+
+    /** Number of digits in the PIN, so entry can finish on the last digit. Null if not known yet. */
+    suspend fun pinLength(): Int? = context.securityStore.data.first()[PIN_LENGTH]
 
     /** Turns the lock on (or changes the PIN). */
     suspend fun setPin(pin: String) {
@@ -203,6 +211,7 @@ class AppLockManager @Inject constructor(
         context.securityStore.edit {
             it[PIN_SALT] = salt
             it[PIN_HASH] = hash(pin, salt)
+            it[PIN_LENGTH] = pin.length
             it[LOCK_ENABLED] = true
         }
     }
@@ -211,6 +220,7 @@ class AppLockManager @Inject constructor(
         context.securityStore.edit {
             it.remove(PIN_HASH)
             it.remove(PIN_SALT)
+            it.remove(PIN_LENGTH)
             it[LOCK_ENABLED] = false
             clearFingerprint(it)
             it[BIO_INVALIDATED] = false
