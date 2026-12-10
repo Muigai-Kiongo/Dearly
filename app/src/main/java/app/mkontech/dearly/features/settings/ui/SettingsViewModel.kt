@@ -12,7 +12,7 @@ import app.mkontech.dearly.core.auth.AuthStore
 import app.mkontech.dearly.core.auth.GoogleAuthManager
 import app.mkontech.dearly.core.security.AppLockManager
 import app.mkontech.dearly.core.security.AppLockSettings
-import app.mkontech.dearly.core.security.DeviceAuth
+import app.mkontech.dearly.core.security.FingerprintLock
 import app.mkontech.dearly.features.events.logic.CalendarPushWorker
 import app.mkontech.dearly.features.events.logic.CalendarSyncScheduler
 import app.mkontech.dearly.features.settings.domain.SettingsRepository
@@ -49,7 +49,7 @@ class SettingsViewModel @Inject constructor(
         SettingsUiState(
             settings = settings,
             lock = lock,
-            canUseDeviceAuth = DeviceAuth.isAvailable(app),
+            canUseDeviceAuth = FingerprintLock.isAvailable(app),
             needsCalendarReconnect = settings.connectedGoogleEmail != null && !googleAuthManager.hasCalendarWriteAccess()
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SettingsUiState())
@@ -132,5 +132,8 @@ class SettingsViewModel @Inject constructor(
     // The widget switches between full agenda and counts-only with the lock, so redraw it.
     fun setPin(pin: String) = viewModelScope.launch { lockManager.setPin(pin); DearlyWidget().updateAll(app) }
     fun disableLock() = viewModelScope.launch { lockManager.disableLock(); DearlyWidget().updateAll(app) }
-    fun setBiometricEnabled(enabled: Boolean) = viewModelScope.launch { lockManager.setBiometricEnabled(enabled) }
+    fun disableFingerprint() = viewModelScope.launch { lockManager.disableFingerprint() }
+
+    /** Exposed so the screen can run the fingerprint set-up prompt. */
+    val appLockManager get() = lockManager
 }

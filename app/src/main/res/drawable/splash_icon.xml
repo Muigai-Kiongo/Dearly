@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Splash icon for Android 7-11 (shown still). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M54,54m-44,0a44,44 0,1 1,88 0a44,44 0,1 1,-88 0">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial"
+                android:centerX="54" android:centerY="50"
+                android:gradientRadius="44"
+                android:startColor="#4000E5FF"
+                android:centerColor="#147C4DFF"
+                android:endColor="#0000E5FF" />
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M54,54m-38,0a38,38 0,1 1,76 0a38,38 0,1 1,-76 0"
+        android:strokeWidth="0.6"
+        android:strokeColor="#2600E5FF"
+        android:fillColor="#00000000" />
+<group android:translateX="-1">
+        <!-- D outline -->
+        <path
+            android:name="d"
+            android:pathData="M38,34 H52 A20,20 0 0 1 52,74 H38 Z"
+            android:strokeWidth="9"
+            android:strokeLineJoin="round"
+            android:strokeLineCap="round"
+            android:fillColor="#00000000">
+            <aapt:attr name="android:strokeColor">
+                <gradient android:type="linear"
+                    android:startX="34" android:startY="30"
+                    android:endX="76" android:endY="78"
+                    android:startColor="#FF00E5FF"
+                    android:endColor="#FF7C4DFF" />
+            </aapt:attr>
+        </path>
+        <!-- Sun -->
+        <path android:pathData="M46.5,62 A7.5,7.5 0 0 1 61.5,62 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear"
+                    android:startX="54" android:startY="54"
+                    android:endX="54" android:endY="62"
+                    android:startColor="#FFFFD54F"
+                    android:endColor="#FFFF7043" />
+            </aapt:attr>
+        </path>
+        <!-- Horizon and rays -->
+        <path
+            android:pathData="M45,65.5 H63"
+            android:strokeWidth="2.4"
+            android:strokeLineCap="round"
+            android:strokeColor="#FFFFFFFF" />
+        <path
+            android:pathData="M54,47 V49.5 M62.5,50.5 L64.5,48.5 M45.5,50.5 L43.5,48.5"
+            android:strokeWidth="2.4"
+            android:strokeLineCap="round"
+            android:strokeColor="#FFFFC94F" />
+    </group>
+</vector>

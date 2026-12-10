@@ -1,27 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dearly mark: a rounded "D" in a cyan-to-violet gradient holding an amber
+     sunrise (the "early" in Dearly). Kept inside the 66dp safe circle. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Center the logo within the 72dp safe zone of the 108dp icon -->
-    <group
-        android:translateX="18"
-        android:translateY="18">
-        <!-- The "D" shape -->
+    <group android:translateX="-1">
+        <!-- D outline -->
         <path
-            android:fillColor="#00F0FF"
-            android:pathData="M15,10 L15,62 L40,62 C55,62 65,52 65,36 C65,20 55,10 40,10 L15,10 Z M22,17 L40,17 C50,17 58,24 58,36 C58,48 50,55 40,55 L22,55 L22,17 Z" />
-
-        <!-- Rising Sun Motif inside the D -->
-        <path
-            android:fillColor="#00F0FF"
-            android:pathData="M28,40 A12,12 0 0 1 52,40 L28,40 Z" />
-
-        <!-- Ray accents -->
-        <path
-            android:strokeColor="#00F0FF"
-            android:strokeWidth="2.5"
+            android:name="d"
+            android:pathData="M38,34 H52 A20,20 0 0 1 52,74 H38 Z"
+            android:strokeWidth="9"
+            android:strokeLineJoin="round"
             android:strokeLineCap="round"
-            android:pathData="M40,24 L40,28 M51,30 L48,33 M29,30 L32,33" />
+            android:fillColor="#00000000">
+            <aapt:attr name="android:strokeColor">
+                <gradient android:type="linear"
+                    android:startX="34" android:startY="30"
+                    android:endX="76" android:endY="78"
+                    android:startColor="#FF00E5FF"
+                    android:endColor="#FF7C4DFF" />
+            </aapt:attr>
+        </path>
+        <!-- Sun -->
+        <path android:pathData="M46.5,62 A7.5,7.5 0 0 1 61.5,62 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear"
+                    android:startX="54" android:startY="54"
+                    android:endX="54" android:endY="62"
+                    android:startColor="#FFFFD54F"
+                    android:endColor="#FFFF7043" />
+            </aapt:attr>
+        </path>
+        <!-- Horizon and rays -->
+        <path
+            android:pathData="M45,65.5 H63"
+            android:strokeWidth="2.4"
+            android:strokeLineCap="round"
+            android:strokeColor="#FFFFFFFF" />
+        <path
+            android:pathData="M54,47 V49.5 M62.5,50.5 L64.5,48.5 M45.5,50.5 L43.5,48.5"
+            android:strokeWidth="2.4"
+            android:strokeLineCap="round"
+            android:strokeColor="#FFFFC94F" />
     </group>
 </vector>

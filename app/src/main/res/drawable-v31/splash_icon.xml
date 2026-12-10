@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ splash: the D draws itself, then the sun rises. ~450 ms total. -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="108dp"
+            android:height="108dp"
+            android:viewportWidth="108"
+            android:viewportHeight="108">
+            <group android:name="glow" android:pivotX="54" android:pivotY="54" android:scaleX="0.7" android:scaleY="0.7">
+            <path android:pathData="M54,54m-44,0a44,44 0,1 1,88 0a44,44 0,1 1,-88 0">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial"
+                android:centerX="54" android:centerY="50"
+                android:gradientRadius="44"
+                android:startColor="#4000E5FF"
+                android:centerColor="#147C4DFF"
+                android:endColor="#0000E5FF" />
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M54,54m-38,0a38,38 0,1 1,76 0a38,38 0,1 1,-76 0"
+        android:strokeWidth="0.6"
+        android:strokeColor="#2600E5FF"
+        android:fillColor="#00000000" />
+</group>
+            <group android:translateX="-1">
+        <!-- D outline -->
+        <path
+            android:name="d"
+            android:pathData="M38,34 H52 A20,20 0 0 1 52,74 H38 Z"
+            android:trimPathEnd="0"
+            android:strokeWidth="9"
+            android:strokeLineJoin="round"
+            android:strokeLineCap="round"
+            android:fillColor="#00000000">
+            <aapt:attr name="android:strokeColor">
+                <gradient android:type="linear"
+                    android:startX="34" android:startY="30"
+                    android:endX="76" android:endY="78"
+                    android:startColor="#FF00E5FF"
+                    android:endColor="#FF7C4DFF" />
+            </aapt:attr>
+        </path>
+        <group android:name="sun" android:pivotX="54" android:pivotY="62" android:scaleX="0" android:scaleY="0">
+        <!-- Sun -->
+        <path android:pathData="M46.5,62 A7.5,7.5 0 0 1 61.5,62 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear"
+                    android:startX="54" android:startY="54"
+                    android:endX="54" android:endY="62"
+                    android:startColor="#FFFFD54F"
+                    android:endColor="#FFFF7043" />
+            </aapt:attr>
+        </path>
+        </group>
+        <group android:name="rays" android:pivotX="54" android:pivotY="56" android:scaleX="0.6" android:scaleY="0.6">
+        <!-- Horizon and rays -->
+        <path
+            android:pathData="M45,65.5 H63"
+            android:strokeWidth="2.4"
+            android:strokeLineCap="round"
+            android:strokeColor="#FFFFFFFF" />
+        <path
+            android:pathData="M54,47 V49.5 M62.5,50.5 L64.5,48.5 M45.5,50.5 L43.5,48.5"
+            android:strokeWidth="2.4"
+            android:strokeLineCap="round"
+            android:strokeColor="#FFFFC94F" />
+        </group>
+    </group>
+</vector>
+    </aapt:attr>
+    <target android:name="d">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="trimPathEnd" android:duration="320"
+                android:valueFrom="0" android:valueTo="1" android:valueType="floatType"
+                android:interpolator="@android:interpolator/fast_out_slow_in" />
+        </aapt:attr>
+    </target>
+    <target android:name="glow">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator android:propertyName="scaleX" android:duration="420" android:valueFrom="0.7" android:valueTo="1" android:interpolator="@android:interpolator/fast_out_slow_in" />
+                <objectAnimator android:propertyName="scaleY" android:duration="420" android:valueFrom="0.7" android:valueTo="1" android:interpolator="@android:interpolator/fast_out_slow_in" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="sun">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator android:propertyName="scaleX" android:startOffset="200" android:duration="250" android:valueFrom="0" android:valueTo="1" android:interpolator="@android:interpolator/overshoot" />
+                <objectAnimator android:propertyName="scaleY" android:startOffset="200" android:duration="250" android:valueFrom="0" android:valueTo="1" android:interpolator="@android:interpolator/overshoot" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="rays">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator android:propertyName="scaleX" android:startOffset="280" android:duration="200" android:valueFrom="0.6" android:valueTo="1" android:interpolator="@android:interpolator/fast_out_slow_in" />
+                <objectAnimator android:propertyName="scaleY" android:startOffset="280" android:duration="200" android:valueFrom="0.6" android:valueTo="1" android:interpolator="@android:interpolator/fast_out_slow_in" />
+            </set>
+        </aapt:attr>
+    </target>
+</animated-vector>

@@ -25,7 +25,9 @@ private val Context.securityStore: DataStore<Preferences> by preferencesDataStor
 
 data class AppLockSettings(
     val isLockEnabled: Boolean = false,
-    val isBiometricEnabled: Boolean = false
+    val isBiometricEnabled: Boolean = false,
+    /** Fingerprint unlock was switched off because the phone's biometrics or screen lock changed. */
+    val biometricInvalidated: Boolean = false
 )
 
 /**
@@ -44,6 +46,11 @@ class AppLockManager @Inject constructor(
         val BIOMETRIC_ENABLED = booleanPreferencesKey("biometric_enabled")
         val PIN_HASH = stringPreferencesKey("pin_hash")
         val PIN_SALT = stringPreferencesKey("pin_salt")
+        // Fingerprint unlock: a random token encrypted with the keystore key.
+        val BIO_CIPHERTEXT = stringPreferencesKey("bio_ct")
+        val BIO_IV = stringPreferencesKey("bio_iv")
+        val BIO_TOKEN_HASH = stringPreferencesKey("bio_token_hash")
+        val BIO_INVALIDATED = booleanPreferencesKey("bio_invalidated")
         const val RELOCK_AFTER_MS = 30_000L
         const val MAX_ATTEMPTS = 5
         const val COOLDOWN_MS = 30_000L
@@ -52,7 +59,8 @@ class AppLockManager @Inject constructor(
     val settings: Flow<AppLockSettings> = context.securityStore.data.map {
         AppLockSettings(
             isLockEnabled = (it[LOCK_ENABLED] ?: false) && it[PIN_HASH] != null,
-            isBiometricEnabled = it[BIOMETRIC_ENABLED] ?: false
+            isBiometricEnabled = (it[BIOMETRIC_ENABLED] ?: false) && it[BIO_CIPHERTEXT] != null,
+            biometricInvalidated = it[BIO_INVALIDATED] ?: false
         )
     }
 
@@ -70,6 +78,8 @@ class AppLockManager @Inject constructor(
     }
 
     suspend fun onAppForegrounded() {
+        // Catch fingerprint / screen-lock changes made while Dearly was closed.
+        checkFingerprintIntegrity()
         val since = backgroundedAt ?: return
         backgroundedAt = null
         if (SystemClock.elapsedRealtime() - since >= RELOCK_AFTER_MS && settings.first().isLockEnabled) {
@@ -102,9 +112,82 @@ class AppLockManager @Inject constructor(
         return PinResult.Wrong(MAX_ATTEMPTS - failedAttempts)
     }
 
-    fun unlockWithDeviceAuth() {
-        failedAttempts = 0
-        _isLocked.value = false
+    // ---- Fingerprint unlock ----
+
+    /** IV of the saved fingerprint token, or null if fingerprint unlock isn't set up. */
+    suspend fun fingerprintIv(): ByteArray? = context.securityStore.data.first()[BIO_IV]?.fromHex()
+
+    /**
+     * Saves fingerprint unlock after a successful fingerprint scan on the
+     * set-up prompt: encrypts a random token with the freshly-authorised key.
+     */
+    suspend fun saveFingerprint(cipher: javax.crypto.Cipher): Boolean = runCatching {
+        val token = ByteArray(32).also { SecureRandom().nextBytes(it) }
+        val ct = cipher.doFinal(token)
+        context.securityStore.edit {
+            it[BIO_CIPHERTEXT] = ct.toHex()
+            it[BIO_IV] = cipher.iv.toHex()
+            it[BIO_TOKEN_HASH] = MessageDigest.getInstance("SHA-256").digest(token).toHex()
+            it[BIOMETRIC_ENABLED] = true
+            it[BIO_INVALIDATED] = false
+        }
+        true
+    }.getOrElse { false }
+
+    /**
+     * Counter-checks a fingerprint unlock: the cipher the prompt authorised
+     * must decrypt the saved token to the same value. Only then does the app open.
+     */
+    suspend fun unlockWithFingerprint(cipher: javax.crypto.Cipher): Boolean {
+        val prefs = context.securityStore.data.first()
+        val ct = prefs[BIO_CIPHERTEXT]?.fromHex() ?: return false
+        val ok = runCatching {
+            MessageDigest.getInstance("SHA-256").digest(cipher.doFinal(ct)).toHex() == prefs[BIO_TOKEN_HASH]
+        }.getOrElse { false }
+        if (ok) {
+            failedAttempts = 0
+            _isLocked.value = false
+        }
+        return ok
+    }
+
+    /**
+     * Checks fingerprint unlock still matches the phone. If fingerprints were
+     * added/removed or the screen lock changed, the keystore key is gone:
+     * fingerprint unlock is switched off and the PIN is required.
+     * Returns true when it had to switch it off.
+     */
+    suspend fun checkFingerprintIntegrity(): Boolean {
+        val prefs = context.securityStore.data.first()
+        if (prefs[BIOMETRIC_ENABLED] != true) return false
+        val iv = prefs[BIO_IV]?.fromHex()
+        val invalid = iv == null ||
+            FingerprintLock.availability(context) != FingerprintLock.Availability.READY ||
+            FingerprintLock.unlockCipher(iv) is FingerprintLock.CipherResult.Invalidated
+        if (invalid) markFingerprintInvalidated()
+        return invalid
+    }
+
+    suspend fun markFingerprintInvalidated() {
+        FingerprintLock.deleteKey()
+        context.securityStore.edit {
+            clearFingerprint(it)
+            it[BIO_INVALIDATED] = true
+        }
+        // A security change always means "prove it with the PIN".
+        if (settings.first().isLockEnabled) _isLocked.value = true
+    }
+
+    /** The user saw the "fingerprints changed" notice (re-enabled or chose not to). */
+    suspend fun dismissFingerprintNotice() {
+        context.securityStore.edit { it[BIO_INVALIDATED] = false }
+    }
+
+    private fun clearFingerprint(p: androidx.datastore.preferences.core.MutablePreferences) {
+        p[BIOMETRIC_ENABLED] = false
+        p.remove(BIO_CIPHERTEXT)
+        p.remove(BIO_IV)
+        p.remove(BIO_TOKEN_HASH)
     }
 
     suspend fun verifyPin(pin: String): Boolean {
@@ -129,17 +212,22 @@ class AppLockManager @Inject constructor(
             it.remove(PIN_HASH)
             it.remove(PIN_SALT)
             it[LOCK_ENABLED] = false
-            it[BIOMETRIC_ENABLED] = false
+            clearFingerprint(it)
+            it[BIO_INVALIDATED] = false
         }
+        FingerprintLock.deleteKey()
         _isLocked.value = false
     }
 
-    suspend fun setBiometricEnabled(enabled: Boolean) {
-        context.securityStore.edit { it[BIOMETRIC_ENABLED] = enabled }
+    /** Turning it on goes through [saveFingerprint]; this only turns it off. */
+    suspend fun disableFingerprint() {
+        FingerprintLock.deleteKey()
+        context.securityStore.edit { clearFingerprint(it) }
     }
 
     private fun hash(pin: String, salt: String): String =
         MessageDigest.getInstance("SHA-256").digest((salt + pin).toByteArray()).toHex()
 
     private fun ByteArray.toHex() = joinToString("") { "%02x".format(it) }
+    private fun String.fromHex() = chunked(2).map { it.toInt(16).toByte() }.toByteArray()
 }

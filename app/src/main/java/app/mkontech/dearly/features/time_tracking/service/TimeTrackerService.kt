@@ -146,11 +146,11 @@ class TimeTrackerService : Service() {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("Tracking Time")
             .setContentText(timeText)
-            .setSmallIcon(R.drawable.ic_logo_dearly)
+            .setSmallIcon(R.drawable.ic_stat_dearly)
             .setOngoing(true)
             .setSilent(true) // Don't make noise on every update
             .setContentIntent(pendingIntent)
-            .addAction(R.drawable.ic_logo_dearly, "Stop", stopPendingIntent)
+            .addAction(R.drawable.ic_stat_dearly, "Stop", stopPendingIntent)
             .build()
     }
 

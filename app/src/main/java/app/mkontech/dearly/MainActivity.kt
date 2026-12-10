@@ -38,7 +38,21 @@ class MainActivity : FragmentActivity() {
     private val pendingDestination = MutableStateFlow<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        // Fast splash: hold just long enough for the logo to draw itself
+        // (~0.4 s, only on a cold start), then zoom-and-fade out in 200 ms.
+        val splash = installSplashScreen()
+        val splashStart = android.os.SystemClock.uptimeMillis()
+        if (savedInstanceState == null) {
+            splash.setKeepOnScreenCondition { android.os.SystemClock.uptimeMillis() - splashStart < SPLASH_HOLD_MS }
+        }
+        splash.setOnExitAnimationListener { provider ->
+            // On Android 12+ the icon view can be missing (e.g. warm starts); the fade still runs.
+            runCatching { provider.iconView }.getOrNull()?.animate()
+                ?.scaleX(1.25f)?.scaleY(1.25f)?.setDuration(200)
+                ?.setInterpolator(android.view.animation.AccelerateInterpolator())?.start()
+            provider.view.animate().alpha(0f).setDuration(200)
+                .withEndAction { provider.remove() }.start()
+        }
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
@@ -66,6 +80,10 @@ class MainActivity : FragmentActivity() {
                         }
                     }
                     if (!isLocked) RequestNotificationPermission()
+                    val lockSettings by lockManager.settings.collectAsState(initial = app.mkontech.dearly.core.security.AppLockSettings())
+                    if (!isLocked && lockSettings.isLockEnabled && lockSettings.biometricInvalidated) {
+                        app.mkontech.dearly.core.security.FingerprintChangedDialog(lockManager)
+                    }
                 }
             }
         }
@@ -88,6 +106,7 @@ class MainActivity : FragmentActivity() {
     }
 
     companion object {
+        private const val SPLASH_HOLD_MS = 380L
         const val EXTRA_OPEN = "dearly.open"
         const val OPEN_CALENDAR = "calendar"
         const val OPEN_ADD_TASK = "add_task"

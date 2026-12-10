@@ -35,21 +35,42 @@ fun LockScreen(lockManager: AppLockManager) {
     val activity = context as? FragmentActivity
     val scope = rememberCoroutineScope()
     val settings by lockManager.settings.collectAsState(initial = AppLockSettings())
-    val canUseDevice = settings.isBiometricEnabled && activity != null && remember { DeviceAuth.isAvailable(context) }
+    val canUseDevice = settings.isBiometricEnabled && activity != null && remember(settings) { FingerprintLock.isAvailable(context) }
 
     var pin by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
     val shake = remember { Animatable(0f) }
 
     fun askDevice() {
-        if (canUseDevice) DeviceAuth.prompt(activity!!, onSuccess = { lockManager.unlockWithDeviceAuth() }, onError = { message = it })
+        if (!canUseDevice) return
+        scope.launch {
+            val iv = lockManager.fingerprintIv() ?: return@launch
+            when (val r = FingerprintLock.unlockCipher(iv)) {
+                is FingerprintLock.CipherResult.Ready -> FingerprintLock.prompt(
+                    activity!!, r.cipher,
+                    title = "Unlock Dearly",
+                    subtitle = "Use your fingerprint",
+                    onSuccess = { c ->
+                        scope.launch {
+                            if (!lockManager.unlockWithFingerprint(c)) message = "Fingerprint didn't match. Use your PIN."
+                        }
+                    },
+                    onError = { message = it }
+                )
+                // Fingerprints or screen lock changed: PIN only from here.
+                FingerprintLock.CipherResult.Invalidated -> lockManager.markFingerprintInvalidated()
+                is FingerprintLock.CipherResult.Error -> message = r.message
+            }
+        }
     }
 
     // Back on the lock screen leaves the app instead of reaching content behind it.
     androidx.activity.compose.BackHandler { activity?.moveTaskToBack(true) }
 
     // Offer fingerprint/face straight away, like a banking app.
-    LaunchedEffect(canUseDevice) { if (canUseDevice) askDevice() }
+    LaunchedEffect(canUseDevice) {
+        if (canUseDevice && !lockManager.checkFingerprintIntegrity()) askDevice()
+    }
 
     fun submit(entered: String) = scope.launch {
         when (val r = lockManager.tryUnlockWithPin(entered)) {
@@ -71,7 +92,8 @@ fun LockScreen(lockManager: AppLockManager) {
             title = "Enter your PIN",
             pin = pin,
             maxLength = 6,
-            message = message,
+            message = message ?: if (settings.biometricInvalidated)
+                "Your phone's fingerprints or screen lock changed. Enter your PIN to continue." else null,
             shakeOffset = shake.value,
             onDigit = { d ->
                 if (pin.length < 6) {

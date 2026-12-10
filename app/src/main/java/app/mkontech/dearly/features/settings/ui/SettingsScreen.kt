@@ -49,6 +49,8 @@ fun SettingsScreen(
     val state = ui.settings
     val snackbarHostState = remember { SnackbarHostState() }
     var notice by remember { mutableStateOf<String?>(null) }
+    val fingerprintActivity = androidx.compose.ui.platform.LocalContext.current as? androidx.fragment.app.FragmentActivity
+    val fingerprintScope = rememberCoroutineScope()
     var pinDialog by remember { mutableStateOf<PinDialog?>(null) }
 
     LaunchedEffect(notice) {
@@ -120,12 +122,22 @@ fun SettingsScreen(
                     RowDivider()
                     ToggleRow(
                         icon = Icons.Default.Fingerprint,
-                        title = "Unlock with fingerprint or face",
-                        subtitle = if (ui.canUseDeviceAuth) "Or your phone's screen lock"
-                                   else "Set up a screen lock or fingerprint on your phone first",
+                        title = "Unlock with fingerprint",
+                        subtitle = when {
+                            !ui.canUseDeviceAuth -> "Add a fingerprint in your phone's settings first"
+                            ui.lock.isBiometricEnabled -> "Fingerprint only, not face. Turns off if your phone's fingerprints change"
+                            else -> "Fingerprint only, not face. Your PIN still works"
+                        },
                         checked = ui.lock.isBiometricEnabled && ui.canUseDeviceAuth,
                         enabled = ui.canUseDeviceAuth,
-                        onCheckedChange = { viewModel.setBiometricEnabled(it) }
+                        onCheckedChange = { on ->
+                            if (!on) viewModel.disableFingerprint()
+                            else (fingerprintActivity)?.let { act ->
+                                app.mkontech.dearly.core.security.enrolFingerprint(act, viewModel.appLockManager, fingerprintScope) { msg ->
+                                    notice = msg ?: "Fingerprint unlock is on"
+                                }
+                            }
+                        }
                     )
                     RowDivider()
                     ActionRow(icon = Icons.Default.Password, title = "Change PIN") { pinDialog = PinDialog.CHANGE_VERIFY }
