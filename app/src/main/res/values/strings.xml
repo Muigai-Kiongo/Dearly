@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Dearly</string>
+    <string name="widget_description">Today and the week ahead: events, Google Calendar and tasks</string>
 </resources>

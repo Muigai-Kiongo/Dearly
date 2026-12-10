@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -8,21 +10,37 @@ plugins {
 }
 
 android {
-    namespace = "tech.mkon.dearly"
+    namespace = "app.mkontech.dearly"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "tech.mkon.dearly"
+        applicationId = "app.mkontech.dearly"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        // CI passes these from the release tag (see .github/workflows/release.yml).
+        versionCode = (project.findProperty("versionCode") as String?)?.toIntOrNull() ?: 1
+        versionName = (project.findProperty("versionName") as String?) ?: "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Release signing: create keystore.properties in the project root (it is
+    // git-ignored) with storeFile, storePassword, keyAlias, keyPassword.
+    // Without it, release builds fall back to unsigned output.
+    val keystorePropsFile = rootProject.file("keystore.properties")
+    val releaseSigning = if (keystorePropsFile.exists()) {
+        val props = Properties().apply { keystorePropsFile.inputStream().use { load(it) } }
+        signingConfigs.create("release") {
+            storeFile = rootProject.file(props.getProperty("storeFile"))
+            storePassword = props.getProperty("storePassword")
+            keyAlias = props.getProperty("keyAlias")
+            keyPassword = props.getProperty("keyPassword")
+        }
+    } else null
+
     buildTypes {
         release {
+            signingConfig = releaseSigning
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -88,6 +106,9 @@ dependencies {
     // Glance (Widgets)
     implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.glance.material3)
+
+    // App lock (fingerprint / face / device PIN)
+    implementation(libs.androidx.biometric)
 
     // Splash Screen
     implementation(libs.androidx.core.splashscreen)

@@ -13,3 +13,11 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Release signing (never commit)
+keystore.properties
+*.jks
+*.keystore
+
+# Kotlin 2.x compiler cache
+.kotlin/
